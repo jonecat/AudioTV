@@ -42,6 +42,7 @@ import com.audiotv.data.db.PlaylistSummary
 import com.audiotv.data.db.TrackEntity
 import com.audiotv.ui.components.AlbumArtworkImage
 import com.audiotv.ui.components.ArtworkCard
+import com.audiotv.ui.components.AddToQueueIcon
 import com.audiotv.ui.components.PlaylistArtworkImage
 import com.audiotv.ui.components.formatDuration
 import com.audiotv.ui.theme.AudioTvColors
@@ -55,7 +56,8 @@ fun AlbumDetailScreen(
     currentPlayingTrackId: Long?,
     onBack: () -> Unit,
     onPlayTracks: (List<TrackEntity>, Int) -> Unit,
-    onShuffleTracks: (List<TrackEntity>) -> Unit,
+    onAddAlbumToQueue: (List<TrackEntity>) -> Unit,
+    onAddTrackToQueue: (TrackEntity) -> Unit,
     onAddTrackToPlaylist: (TrackEntity) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
 ) {
@@ -130,10 +132,10 @@ fun AlbumDetailScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Play Album")
                         }
-                        OutlinedButton(onClick = { onShuffleTracks(tracks) }) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = null)
+                        OutlinedButton(onClick = { onAddAlbumToQueue(tracks) }) {
+                            Icon(AddToQueueIcon, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Shuffle")
+                            Text("Add To Queue")
                         }
                     }
                 }
@@ -147,6 +149,7 @@ fun AlbumDetailScreen(
                 indexLabel = trackLabel,
                 isCurrentTrack = track.id == currentPlayingTrackId,
                 onClick = { onPlayTracks(tracks, index) },
+                onAddToQueue = { onAddTrackToQueue(track) },
                 onAddToPlaylist = { onAddTrackToPlaylist(track) },
             )
         }
@@ -163,6 +166,7 @@ fun ArtistDetailScreen(
     onAlbumClick: (AlbumSummary) -> Unit,
     onPlayTracks: (List<TrackEntity>, Int) -> Unit,
     onShuffleTracks: (List<TrackEntity>) -> Unit,
+    onAddTrackToQueue: (TrackEntity) -> Unit,
     onAddTrackToPlaylist: (TrackEntity) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
 ) {
@@ -270,6 +274,7 @@ fun ArtistDetailScreen(
                 indexLabel = "${index + 1}",
                 isCurrentTrack = track.id == currentPlayingTrackId,
                 onClick = { onPlayTracks(tracks, index) },
+                onAddToQueue = { onAddTrackToQueue(track) },
                 onAddToPlaylist = { onAddTrackToPlaylist(track) },
             )
         }
@@ -285,6 +290,7 @@ fun PlaylistDetailScreen(
     onPlayTracks: (List<TrackEntity>, Int) -> Unit,
     onShuffleTracks: (List<TrackEntity>) -> Unit,
     onRemoveTrack: ((Long) -> Unit)? = null,
+    onAddTrackToQueue: ((TrackEntity) -> Unit)? = null,
     onAddTrackToPlaylist: ((TrackEntity) -> Unit)? = null,
     onFocusPalette: (Int, Int) -> Unit,
 ) {
@@ -364,6 +370,7 @@ fun PlaylistDetailScreen(
                 indexLabel = "${index + 1}",
                 isCurrentTrack = track.id == currentPlayingTrackId,
                 onClick = { onPlayTracks(tracks, index) },
+                onAddToQueue = onAddTrackToQueue?.let { callback -> { callback(track) } },
                 onAddToPlaylist = onAddTrackToPlaylist?.let { callback -> { callback(track) } },
                 onRemoveAction = onRemoveTrack?.let { callback -> { callback(track.id) } },
             )

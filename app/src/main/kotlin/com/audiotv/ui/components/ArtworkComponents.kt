@@ -50,6 +50,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -667,4 +672,54 @@ fun formatDuration(ms: Long): String {
     } else {
         "%d:%02d".format(minutes, seconds)
     }
+}
+
+/**
+ * Custom 24x24 vector icon for "Add to Queue" styled to match Material Rounded `PlaylistAdd`:
+ * identical 3-bar spacing (y = 7, 11, 15) and 2.0 stroke weight on the left, with a
+ * drop-into-queue arrow on the right mirroring PlaylistAdd's right-aligned plus glyph.
+ */
+val AddToQueueIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "AddToQueue",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        // Three rounded queue bars on the left — exact Material PlaylistAdd y-positions & thickness
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2.0f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(3.5f, 7.0f)
+            lineTo(14.0f, 7.0f)
+            moveTo(3.5f, 11.0f)
+            lineTo(14.0f, 11.0f)
+            moveTo(3.5f, 15.0f)
+            lineTo(9.5f, 15.0f)
+        }
+        // Right-side drop shaft turning left into the bottom queue slot
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2.0f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(18.5f, 7.0f)
+            lineTo(18.5f, 15.0f)
+            lineTo(14.0f, 15.0f)
+        }
+        // Crisp left-pointing arrowhead aligned on y = 15
+        path(
+            fill = SolidColor(Color.White),
+        ) {
+            moveTo(15.2f, 12.0f)
+            lineTo(11.4f, 15.0f)
+            lineTo(15.2f, 18.0f)
+            close()
+        }
+    }.build()
 }

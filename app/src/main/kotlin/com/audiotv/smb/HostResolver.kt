@@ -19,8 +19,10 @@ object HostResolver {
     private const val TAG = "AudioTV-SMB"
     private const val MDNS_ADDRESS = "224.0.0.251"
     private const val MDNS_PORT = 5353
+    private const val CACHE_TTL_MS = 5 * 60 * 1000L
 
     private val dnsExecutor = Executors.newCachedThreadPool()
+    private val resolvedCache = java.util.concurrent.ConcurrentHashMap<String, Pair<InetAddress, Long>>()
 
     fun resolveToIpv4(host: String, timeoutMs: Int = 4_000): InetAddress {
         val clean = host.trim()
@@ -29,10 +31,18 @@ object HostResolver {
             return InetAddress.getByName(clean)
         }
 
+        // Fast path: recently resolved hostname cache (avoids mDNS round-trip on SMB reconnects)
+        val cacheKey = clean.lowercase()
+        val now = System.currentTimeMillis()
+        resolvedCache[cacheKey]?.let { (addr, expiresAt) ->
+            if (now < expiresAt) return addr
+        }
+
         // For .local hostnames, query mDNS directly first (fast & avoids Android TV dnsproxyd hangs)
         if (clean.endsWith(".local", ignoreCase = true)) {
             resolveViaMdns(clean, timeoutMs = 2_500)?.let { resolved ->
                 Log.i(TAG, "Resolved $clean via mDNS -> ${resolved.hostAddress}")
+                resolvedCache[cacheKey] = resolved to (System.currentTimeMillis() + CACHE_TTL_MS)
                 return resolved
             }
             Log.w(TAG, "mDNS lookup for $clean timed out, trying system DNS with timeout")
@@ -41,7 +51,9 @@ object HostResolver {
         // Fallback to system DNS with a hard timeout so we never block indefinitely
         val future = dnsExecutor.submit<InetAddress> { InetAddress.getByName(clean) }
         return try {
-            future.get(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+            future.get(timeoutMs.toLong(), TimeUnit.MILLISECONDS).also { resolved ->
+                resolvedCache[cacheKey] = resolved to (System.currentTimeMillis() + CACHE_TTL_MS)
+            }
         } catch (t: Throwable) {
             future.cancel(true)
             throw IOException("Could not resolve host '$clean'. Try using its IP address (e.g. 192.168.x.x).", t)

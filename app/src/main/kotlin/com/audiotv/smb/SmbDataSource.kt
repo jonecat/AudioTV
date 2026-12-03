@@ -26,10 +26,12 @@ class SmbDataSource(
     private var bytesRemaining: Long = 0L
     private var opened: Boolean = false
 
-    // Read-ahead buffer to minimize SMB round-trips during sequential streaming
+    // Adaptive read-ahead buffer: starts small (32 KB) for fast header probing & seeks,
+    // then ramps up to 256 KB during sequential audio streaming to minimize SMB round-trips.
     private val readBuffer = ByteArray(BUFFER_SIZE)
     private var bufferStartOffset: Long = -1L
     private var bufferValidLength: Int = 0
+    private var sequentialRefills: Int = 0
 
     override fun open(dataSpec: DataSpec): Long {
         transferInitializing(dataSpec)
@@ -58,6 +60,7 @@ class SmbDataSource(
 
         bufferStartOffset = -1L
         bufferValidLength = 0
+        sequentialRefills = 0
         opened = true
         transferStarted(dataSpec)
         return bytesRemaining
@@ -85,8 +88,23 @@ class SmbDataSource(
             return toCopy
         }
 
+        // Adaptive read-ahead size: keep initial probes/seeks lightweight (32 KB) and ramp
+        // up to 256 KB once sequential playback streaming is underway.
+        val isSequential = bufferStartOffset >= 0 && filePosition == bufferStartOffset + bufferValidLength
+        if (isSequential) {
+            sequentialRefills = (sequentialRefills + 1).coerceAtMost(4)
+        } else {
+            sequentialRefills = 0
+        }
+        val targetChunk = when (sequentialRefills) {
+            0 -> INITIAL_READ_SIZE
+            1 -> MEDIUM_READ_SIZE
+            else -> BUFFER_SIZE
+        }
+        val desiredSize = maxOf(maxToRead, targetChunk).coerceAtMost(BUFFER_SIZE)
+
         // Refill read-ahead buffer from SMB share with transparent reopen if share/socket dropped
-        val refillSize = min(BUFFER_SIZE.toLong(), bytesRemaining).toInt()
+        val refillSize = min(desiredSize.toLong(), bytesRemaining).toInt()
         val readFromSmb = try {
             file.read(filePosition, readBuffer, 0, refillSize)
         } catch (firstErr: Throwable) {
@@ -131,7 +149,9 @@ class SmbDataSource(
     }
 
     companion object {
-        private const val BUFFER_SIZE = 256 * 1024 // 256 KB read-ahead buffer
+        private const val INITIAL_READ_SIZE = 32 * 1024  // 32 KB for fast header probes & seeks
+        private const val MEDIUM_READ_SIZE = 128 * 1024  // 128 KB ramp-up
+        private const val BUFFER_SIZE = 512 * 1024       // 512 KB steady-state streaming read-ahead
     }
 }
 

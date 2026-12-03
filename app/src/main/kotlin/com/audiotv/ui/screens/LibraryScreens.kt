@@ -71,6 +71,7 @@ import com.audiotv.data.db.PlaylistSummary
 import com.audiotv.data.db.TrackEntity
 import com.audiotv.indexing.SyncState
 import com.audiotv.ui.GlobalSearchResults
+import com.audiotv.ui.components.AddToQueueIcon
 import com.audiotv.ui.components.AlbumArtworkImage
 import com.audiotv.ui.components.ArtworkCard
 import com.audiotv.ui.components.TvTextField
@@ -335,6 +336,7 @@ fun SearchScreen(
     onAlbumClick: (AlbumSummary) -> Unit,
     onPlaylistClick: (PlaylistSummary) -> Unit,
     onPlayTrack: (List<TrackEntity>, Int) -> Unit,
+    onAddTrackToQueue: (TrackEntity) -> Unit,
     onAddTrackToPlaylist: (TrackEntity) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
 ) {
@@ -495,6 +497,7 @@ fun SearchScreen(
                                 indexLabel = null,
                                 isCurrentTrack = track.id == currentPlayingTrackId,
                                 onClick = { onPlayTrack(results.songs, index) },
+                                onAddToQueue = { onAddTrackToQueue(track) },
                                 onAddToPlaylist = { onAddTrackToPlaylist(track) },
                                 onFocused = { onFocusPalette(track.dominantColor, track.accentColor) },
                             )
@@ -585,6 +588,7 @@ fun SongsScreen(
     onSearchQueryChange: (String) -> Unit,
     onPlayTrack: (List<TrackEntity>, Int) -> Unit,
     onShuffleAll: (List<TrackEntity>) -> Unit,
+    onAddTrackToQueue: (TrackEntity) -> Unit,
     onAddTrackToPlaylist: (TrackEntity) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
 ) {
@@ -631,6 +635,7 @@ fun SongsScreen(
                     indexLabel = null,
                     isCurrentTrack = track.id == currentPlayingTrackId,
                     onClick = { onPlayTrack(tracks, index) },
+                    onAddToQueue = { onAddTrackToQueue(track) },
                     onAddToPlaylist = { onAddTrackToPlaylist(track) },
                     onFocused = { onFocusPalette(track.dominantColor, track.accentColor) },
                 )
@@ -740,6 +745,7 @@ fun TrackListRow(
     indexLabel: String?,
     isCurrentTrack: Boolean,
     onClick: () -> Unit,
+    onAddToQueue: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)? = null,
     onRemoveAction: (() -> Unit)? = null,
     onFocused: () -> Unit = {},
@@ -841,6 +847,14 @@ fun TrackListRow(
             focusedContainerColor = AudioTvColors.TextPrimary,
             focusedContentColor = AudioTvColors.Background,
         )
+        if (onAddToQueue != null) {
+            IconButton(onClick = onAddToQueue, colors = rowIconButtonColors) {
+                Icon(
+                    imageVector = AddToQueueIcon,
+                    contentDescription = "Add to queue",
+                )
+            }
+        }
         if (onAddToPlaylist != null) {
             IconButton(onClick = onAddToPlaylist, colors = rowIconButtonColors) {
                 Icon(

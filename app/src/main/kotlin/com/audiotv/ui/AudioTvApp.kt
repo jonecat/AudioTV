@@ -317,10 +317,10 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                         viewModel.playTracks(list, idx)
                                         isNowPlayingOpen = true
                                     },
-                                    onShuffleTracks = { list ->
-                                        viewModel.playShuffled(list)
-                                        isNowPlayingOpen = true
+                                    onAddAlbumToQueue = { list ->
+                                        viewModel.addAlbumToQueue(detail.album.album, list)
                                     },
+                                    onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
                                 )
@@ -346,6 +346,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                         viewModel.playShuffled(list)
                                         isNowPlayingOpen = true
                                     },
+                                    onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
                                 )
@@ -370,6 +371,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     onRemoveTrack = { trackId ->
                                         viewModel.removeTrackFromPlaylist(detail.playlist.id, trackId)
                                     },
+                                    onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onFocusPalette = viewModel::updateAmbientColors,
                                 )
                             }
@@ -400,6 +402,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                         isNowPlayingOpen = true
                                     },
                                     onRemoveTrack = null,
+                                    onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
                                 )
@@ -457,6 +460,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                         viewModel.playTracks(list, idx)
                                         isNowPlayingOpen = true
                                     },
+                                    onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
                                 )
@@ -486,6 +490,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                         viewModel.playShuffled(list)
                                         isNowPlayingOpen = true
                                     },
+                                    onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
                                 )

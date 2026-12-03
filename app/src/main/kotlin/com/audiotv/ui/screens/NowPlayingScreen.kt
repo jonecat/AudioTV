@@ -341,6 +341,7 @@ fun NowPlayingScreen(
                             UpNextQueuePane(
                                 queue = playbackState.queue,
                                 currentIndex = playbackState.currentIndex,
+                                isPlaying = playbackState.isPlaying,
                                 accentColor = accentColor,
                                 onSelectQueueIndex = onPlayQueueIndex,
                             )
@@ -823,9 +824,20 @@ private fun SyncedLyricsPane(
 private fun UpNextQueuePane(
     queue: List<TrackEntity>,
     currentIndex: Int,
+    isPlaying: Boolean,
     accentColor: Color,
     onSelectQueueIndex: (Int) -> Unit,
 ) {
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = currentIndex.coerceIn(0, (queue.size - 1).coerceAtLeast(0))
+    )
+
+    LaunchedEffect(currentIndex, queue.size) {
+        if (currentIndex in queue.indices) {
+            listState.animateScrollToItem(index = currentIndex)
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
             text = "UP NEXT (${queue.size} tracks)",
@@ -834,6 +846,7 @@ private fun UpNextQueuePane(
         )
         Spacer(modifier = Modifier.height(12.dp))
         LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
             modifier = Modifier.fillMaxSize(),
@@ -845,49 +858,81 @@ private fun UpNextQueuePane(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ClickableSurfaceDefaults.shape(RectangleShape),
                     colors = ClickableSurfaceDefaults.colors(
-                        containerColor = if (isCurrent) accentColor.copy(alpha = 0.22f) else AudioTvColors.Surface.copy(alpha = 0.55f),
-                        focusedContainerColor = AudioTvColors.SurfaceElevated,
+                        containerColor = if (isCurrent) accentColor.copy(alpha = 0.28f) else AudioTvColors.Surface.copy(alpha = 0.55f),
+                        focusedContainerColor = if (isCurrent) accentColor.copy(alpha = 0.38f) else AudioTvColors.SurfaceElevated,
                     ),
                     border = ClickableSurfaceDefaults.border(
-                        focusedBorder = Border(BorderStroke(2.dp, AudioTvColors.FocusBorder), shape = RectangleShape)
+                        border = if (isCurrent) {
+                            Border(BorderStroke(1.5.dp, accentColor.copy(alpha = 0.85f)), shape = RectangleShape)
+                        } else {
+                            Border.None
+                        },
+                        focusedBorder = Border(BorderStroke(2.dp, AudioTvColors.FocusBorder), shape = RectangleShape),
                     ),
                     scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        AlbumArtworkImage(
-                            artworkPath = item.artworkPath,
-                            contentDescription = item.album,
-                            cornerRadius = 0.dp,
-                            fallbackColor = Color(item.dominantColor),
-                            modifier = Modifier.size(42.dp),
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (isCurrent) accentColor else AudioTvColors.TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = item.artist,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = AudioTvColors.TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                        if (isCurrent) {
+                            Box(
+                                modifier = Modifier
+                                    .width(4.dp)
+                                    .height(58.dp)
+                                    .background(accentColor)
                             )
                         }
-                        Text(
-                            text = formatDuration(item.durationMs),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AudioTvColors.TextSecondary,
-                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(
+                                    start = if (isCurrent) 10.dp else 12.dp,
+                                    end = 12.dp,
+                                    top = 8.dp,
+                                    bottom = 8.dp,
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            AlbumArtworkImage(
+                                artworkPath = item.artworkPath,
+                                contentDescription = item.album,
+                                cornerRadius = 0.dp,
+                                fallbackColor = Color(item.dominantColor),
+                                modifier = Modifier.size(42.dp),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isCurrent) AudioTvColors.TextPrimary else AudioTvColors.TextPrimary.copy(alpha = 0.90f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = item.artist,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (isCurrent) accentColor else AudioTvColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (isCurrent) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Rounded.Equalizer else Icons.Rounded.Pause,
+                                    contentDescription = if (isPlaying) "Playing" else "Paused",
+                                    tint = accentColor,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Text(
+                                text = formatDuration(item.durationMs),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isCurrent) AudioTvColors.TextPrimary else AudioTvColors.TextSecondary,
+                            )
+                        }
                     }
                 }
             }

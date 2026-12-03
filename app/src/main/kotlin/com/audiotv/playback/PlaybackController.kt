@@ -50,6 +50,7 @@ class PlaybackController(private val context: Context) {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
     private var positionTickerJob: Job? = null
+    private var queueAppendJob: Job? = null
 
     private var trackQueue: List<TrackEntity> = emptyList()
     private var pendingPlayRequest: Pair<List<TrackEntity>, Int>? = null
@@ -126,31 +127,30 @@ class PlaybackController(private val context: Context) {
         playTracksInternal(controller, tracks, clampedIndex)
     }
 
-    private fun playTracksInternal(controller: MediaController, tracks: List<TrackEntity>, startIndex: Int) {
-        trackQueue = tracks
-        val mediaItems = tracks.map { track ->
-            val metadataBuilder = MediaMetadata.Builder()
-                .setTitle(track.title)
-                .setArtist(track.artist)
-                .setAlbumTitle(track.album)
-                .setAlbumArtist(track.albumArtist)
+    private fun TrackEntity.toMediaItem(): MediaItem {
+        val metadataBuilder = MediaMetadata.Builder()
+            .setTitle(title)
+            .setArtist(artist)
+            .setAlbumTitle(album)
+            .setAlbumArtist(albumArtist)
 
-            track.artworkPath?.let { path ->
-                val artFile = File(path)
-                if (artFile.exists()) {
-                    metadataBuilder.setArtworkUri(Uri.fromFile(artFile))
-                }
-            }
-
-            MediaItem.Builder()
-                .setMediaId(track.id.toString())
-                .setUri(SmbShareConfig.toMediaUri(track.smbPath))
-                .apply {
-                    mimeTypeForFormat(track.format)?.let { setMimeType(it) }
-                }
-                .setMediaMetadata(metadataBuilder.build())
-                .build()
+        if (!artworkPath.isNullOrBlank()) {
+            metadataBuilder.setArtworkUri(Uri.fromFile(File(artworkPath)))
         }
+
+        return MediaItem.Builder()
+            .setMediaId(id.toString())
+            .setUri(SmbShareConfig.toMediaUri(smbPath))
+            .apply {
+                mimeTypeForFormat(format)?.let { setMimeType(it) }
+            }
+            .setMediaMetadata(metadataBuilder.build())
+            .build()
+    }
+
+    private fun playTracksInternal(controller: MediaController, tracks: List<TrackEntity>, startIndex: Int) {
+        queueAppendJob?.cancel()
+        trackQueue = tracks
 
         _state.update {
             it.copy(
@@ -163,10 +163,72 @@ class PlaybackController(private val context: Context) {
             )
         }
 
-        controller.setMediaItems(mediaItems, startIndex, 0L)
-        controller.prepare()
-        controller.play()
+        if (tracks.size <= 100) {
+            val mediaItems = tracks.map { it.toMediaItem() }
+            controller.setMediaItems(mediaItems, startIndex, 0L)
+            controller.prepare()
+            controller.play()
+        } else {
+            // Start the chosen track immediately with zero IPC/serialization lag,
+            // then splice the rest of the large queue in the background.
+            controller.setMediaItem(tracks[startIndex].toMediaItem(), 0L)
+            controller.prepare()
+            controller.play()
+
+            val expectedQueue = tracks
+            queueAppendJob = scope.launch(Dispatchers.Default) {
+                val beforeItems = if (startIndex > 0) {
+                    expectedQueue.subList(0, startIndex).map { it.toMediaItem() }
+                } else {
+                    emptyList()
+                }
+                val afterItems = if (startIndex + 1 < expectedQueue.size) {
+                    expectedQueue.subList(startIndex + 1, expectedQueue.size).map { it.toMediaItem() }
+                } else {
+                    emptyList()
+                }
+                kotlinx.coroutines.withContext(Dispatchers.Main.immediate) {
+                    if (trackQueue !== expectedQueue) return@withContext
+                    if (afterItems.isNotEmpty()) {
+                        controller.addMediaItems(afterItems)
+                    }
+                    if (beforeItems.isNotEmpty()) {
+                        controller.addMediaItems(0, beforeItems)
+                    }
+                }
+            }
+        }
         startPositionTicker()
+    }
+
+    /**
+     * Appends one or more tracks to the end of the active Up Next queue.
+     * If nothing is currently playing, starts playing the provided tracks immediately.
+     */
+    fun addToQueue(tracks: List<TrackEntity>) {
+        if (tracks.isEmpty()) return
+        val controller = mediaController
+        if (controller == null || trackQueue.isEmpty() || controller.mediaItemCount == 0) {
+            playTracks(tracks, 0)
+            return
+        }
+
+        val updatedQueue = trackQueue + tracks
+        trackQueue = updatedQueue
+        _state.update { it.copy(queue = updatedQueue) }
+
+        val pendingJob = queueAppendJob
+        val mediaItems = tracks.map { it.toMediaItem() }
+        if (pendingJob != null && pendingJob.isActive) {
+            scope.launch {
+                pendingJob.join()
+                if (mediaController === controller) {
+                    controller.addMediaItems(mediaItems)
+                }
+            }
+        } else {
+            controller.addMediaItems(mediaItems)
+        }
     }
 
     fun playQueueIndex(index: Int) {

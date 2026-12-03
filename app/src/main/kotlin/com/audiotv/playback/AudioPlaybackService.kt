@@ -2,6 +2,7 @@ package com.audiotv.playback
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -15,12 +16,14 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.audiotv.AudioTvApplication
 import com.audiotv.smb.SmbDataSourceFactory
+import com.audiotv.smb.SmbShareConfig
 
 /**
  * Foreground Media3 MediaSessionService for gapless SMB audio streaming
@@ -48,19 +51,42 @@ class AudioPlaybackService : MediaSessionService() {
             .setConstantBitrateSeekingAlwaysEnabled(true)
             .setMp3ExtractorFlags(Mp3Extractor.FLAG_DISABLE_ID3_METADATA)
 
-        val extractorsFactory = ExtractorsFactory {
-            arrayOf(DsdExtractor(), *defaultExtractors.createExtractors())
+        val extractorsFactory = object : ExtractorsFactory {
+            override fun createExtractors(): Array<Extractor> {
+                return arrayOf(*defaultExtractors.createExtractors(), DsdExtractor())
+            }
+
+            override fun createExtractors(
+                uri: Uri,
+                responseHeaders: MutableMap<String, MutableList<String>>,
+            ): Array<Extractor> {
+                val relPath = SmbShareConfig.relativePathFromUri(uri)
+                val ext = relPath.substringAfterLast('.', "").lowercase()
+                if (ext == "dsf" || ext == "dff") {
+                    return arrayOf(DsdExtractor())
+                }
+                // Pass a file-style URI with the real filename extension so DefaultExtractorsFactory
+                // puts the exact matching extractor (FLAC/MP3/MP4/WAV/OGG) at index 0 with zero extra sniffs.
+                val hintedUri = if (relPath.isNotBlank()) {
+                    Uri.Builder().scheme("file").path("/$relPath").build()
+                } else {
+                    uri
+                }
+                return defaultExtractors.createExtractors(hintedUri, responseHeaders)
+            }
         }
 
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 20_000,
-                /* maxBufferMs = */ 60_000,
-                /* bufferForPlaybackMs = */ 600,
-                /* bufferForPlaybackAfterRebufferMs = */ 1_500
+                /* minBufferMs = */ 30_000,
+                /* maxBufferMs = */ 120_000,
+                /* bufferForPlaybackMs = */ 200,
+                /* bufferForPlaybackAfterRebufferMs = */ 500
             )
+            .setTargetBufferBytes(32 * 1024 * 1024) // 32 MB RAM buffer for hi-res FLAC & DSD
+            .setPrioritizeTimeOverSizeThresholds(true)
             .setBackBuffer(
-                /* backBufferDurationMs = */ 5_000,
+                /* backBufferDurationMs = */ 10_000,
                 /* retainBackBufferFromKeyframe = */ false
             )
             .build()

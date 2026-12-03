@@ -220,6 +220,11 @@ class AudioTvViewModel(application: Application) : AndroidViewModel(application)
                 if (config != null && config.isConfigured) {
                     container.smbSessionManager.setConfig(config)
                     val hasAuthReady = config.isGuest || config.username.isNotBlank()
+                    if (hasAuthReady) {
+                        viewModelScope.launch(Dispatchers.IO) {
+                            container.smbSessionManager.warmUp()
+                        }
+                    }
                     if (!hasAutoSyncedOnLaunch && hasAuthReady) {
                         hasAutoSyncedOnLaunch = true
                         triggerLibrarySync()
@@ -290,6 +295,17 @@ class AudioTvViewModel(application: Application) : AndroidViewModel(application)
     fun playShuffled(tracks: List<TrackEntity>) {
         if (tracks.isEmpty()) return
         container.playbackController.playTracks(tracks.shuffled(), 0)
+    }
+
+    fun addTrackToQueue(track: TrackEntity) {
+        container.playbackController.addToQueue(listOf(track))
+        showToast("Added \"${track.title}\" to Up Next")
+    }
+
+    fun addAlbumToQueue(albumName: String, tracks: List<TrackEntity>) {
+        if (tracks.isEmpty()) return
+        container.playbackController.addToQueue(tracks)
+        showToast("Added \"$albumName\" (${tracks.size} songs) to Up Next")
     }
 
     fun playQueueIndex(index: Int) = container.playbackController.playQueueIndex(index)

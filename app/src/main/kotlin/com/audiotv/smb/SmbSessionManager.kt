@@ -89,7 +89,10 @@ class SmbSessionManager {
         .withSigningRequired(false)
         .withDfsEnabled(true)
         .withTimeout(15, TimeUnit.SECONDS)
-        .withSoTimeout(15, TimeUnit.SECONDS)
+        // 0 = infinite idle socket read timeout so smbj's PacketReader doesn't kill healthy
+        // connections while ExoPlayer plays from its 30s-120s RAM buffer. Per-request timeouts
+        // are still enforced by withTimeout(15s) and TCP connect by TimeoutSocketFactory(8s).
+        .withSoTimeout(0, TimeUnit.SECONDS)
         .withBufferSize(1024 * 1024)
         .build()
 
@@ -112,6 +115,20 @@ class SmbSessionManager {
     fun disconnect() {
         synchronized(lock) {
             disconnectLocked()
+        }
+    }
+
+    /**
+     * Pre-warms the SMB TCP + authentication session on a background thread so the first
+     * track pressed by the user starts streaming immediately without handshake latency.
+     */
+    fun warmUp() {
+        runCatching {
+            val cfg = synchronized(lock) { activeConfig } ?: return
+            if (!cfg.isConfigured) return
+            synchronized(lock) {
+                ensureConnectedLocked(cfg)
+            }
         }
     }
 
