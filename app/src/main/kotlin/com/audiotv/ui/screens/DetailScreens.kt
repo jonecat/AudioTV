@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -60,15 +62,19 @@ fun AlbumDetailScreen(
     onAddTrackToQueue: (TrackEntity) -> Unit,
     onAddTrackToPlaylist: (TrackEntity) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val playButtonFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(album.albumKey) {
         onFocusPalette(album.dominantColor, album.accentColor)
-        runCatching { playButtonFocusRequester.requestFocus() }
+        if (listState.firstVisibleItemIndex == 0) {
+            runCatching { playButtonFocusRequester.requestFocus() }
+        }
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 36.dp, end = 36.dp, top = 24.dp, bottom = 72.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -169,15 +175,19 @@ fun ArtistDetailScreen(
     onAddTrackToQueue: (TrackEntity) -> Unit,
     onAddTrackToPlaylist: (TrackEntity) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val playAllFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(artist.name) {
         onFocusPalette(artist.dominantColor, artist.accentColor)
-        runCatching { playAllFocusRequester.requestFocus() }
+        if (listState.firstVisibleItemIndex == 0) {
+            runCatching { playAllFocusRequester.requestFocus() }
+        }
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 36.dp, end = 36.dp, top = 24.dp, bottom = 72.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -293,15 +303,19 @@ fun PlaylistDetailScreen(
     onAddTrackToQueue: ((TrackEntity) -> Unit)? = null,
     onAddTrackToPlaylist: ((TrackEntity) -> Unit)? = null,
     onFocusPalette: (Int, Int) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val playPlaylistFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(playlist.id) {
         onFocusPalette(playlist.dominantColor, playlist.accentColor)
-        runCatching { playPlaylistFocusRequester.requestFocus() }
+        if (listState.firstVisibleItemIndex == 0) {
+            runCatching { playPlaylistFocusRequester.requestFocus() }
+        }
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 36.dp, end = 36.dp, top = 24.dp, bottom = 72.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

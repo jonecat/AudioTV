@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
@@ -145,6 +148,22 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
     var hasInitializedRoute by remember { mutableStateOf(false) }
     var initialContentFocusPending by remember { mutableStateOf(false) }
     var contentFocusTrigger by remember { mutableIntStateOf(0) }
+
+    // Persistent scroll states hoisted above detail & Now Playing transitions so backing out
+    // always returns to the exact scroll position on every screen.
+    val homeListState = rememberLazyListState()
+    val searchListState = rememberLazyListState()
+    val albumsGridState = rememberLazyGridState()
+    val artistsGridState = rememberLazyGridState()
+    val songsListState = rememberLazyListState()
+    val playlistsGridState = rememberLazyGridState()
+    val detailListStates = remember { mutableMapOf<String, LazyListState>() }
+
+    // Remember the last clicked item per section so D-pad focus snaps right back onto it on Back
+    var restoreFocusAlbumKey by remember { mutableStateOf<String?>(null) }
+    var restoreFocusArtistName by remember { mutableStateOf<String?>(null) }
+    var restoreFocusTrackId by remember { mutableStateOf<Long?>(null) }
+    var restoreFocusPlaylistId by remember { mutableStateOf<Long?>(null) }
 
     val activeDetail: DetailRoute? = detailStack.lastOrNull()
 
@@ -275,13 +294,22 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
         LaunchedEffect(selectedDestination, contentFocusTrigger, initialContentFocusPending, homeAlbums.isNotEmpty()) {
             val shouldFocusInitial = initialContentFocusPending &&
                 (selectedDestination != TopDestination.HOME || homeAlbums.isNotEmpty() || trackCount == 0)
+            val hasPendingItemRestore = activeDetail == null && when (selectedDestination) {
+                TopDestination.ALBUMS -> restoreFocusAlbumKey != null
+                TopDestination.ARTISTS -> restoreFocusArtistName != null
+                TopDestination.SONGS -> restoreFocusTrackId != null
+                TopDestination.PLAYLISTS -> restoreFocusPlaylistId != null
+                else -> false
+            }
             if (contentFocusTrigger > 0 || shouldFocusInitial) {
-                withFrameNanos { }
-                withFrameNanos { }
                 isRailExpanded = false
-                val focused = runCatching { contentFocusRequester.requestFocus() }.isSuccess
-                if (focused && shouldFocusInitial) {
-                    initialContentFocusPending = false
+                if (!hasPendingItemRestore) {
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    val focused = runCatching { contentFocusRequester.requestFocus() }.isSuccess
+                    if (focused && shouldFocusInitial) {
+                        initialContentFocusPending = false
+                    }
                 }
             }
         }
@@ -308,6 +336,9 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                             is DetailRoute.Album -> {
                                 val tracks by viewModel.observeAlbumTracks(detail.album.albumKey)
                                     .collectAsStateWithLifecycle(initialValue = emptyList())
+                                val albumListState = detailListStates.getOrPut("album:${detail.album.albumKey}") {
+                                    LazyListState()
+                                }
                                 AlbumDetailScreen(
                                     album = detail.album,
                                     tracks = tracks,
@@ -323,6 +354,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
+                                    listState = albumListState,
                                 )
                             }
 
@@ -331,6 +363,9 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     .collectAsStateWithLifecycle(initialValue = emptyList())
                                 val artistTracks by viewModel.observeArtistTracks(detail.artist.name)
                                     .collectAsStateWithLifecycle(initialValue = emptyList())
+                                val artistListState = detailListStates.getOrPut("artist:${detail.artist.name}") {
+                                    LazyListState()
+                                }
                                 ArtistDetailScreen(
                                     artist = detail.artist,
                                     albums = artistAlbums,
@@ -349,12 +384,16 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
+                                    listState = artistListState,
                                 )
                             }
 
                             is DetailRoute.Playlist -> {
                                 val playlistTracks by viewModel.observePlaylistTracks(detail.playlist.id)
                                     .collectAsStateWithLifecycle(initialValue = emptyList())
+                                val playlistListState = detailListStates.getOrPut("playlist:${detail.playlist.id}") {
+                                    LazyListState()
+                                }
                                 PlaylistDetailScreen(
                                     playlist = detail.playlist,
                                     tracks = playlistTracks,
@@ -373,6 +412,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     },
                                     onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onFocusPalette = viewModel::updateAmbientColors,
+                                    listState = playlistListState,
                                 )
                             }
 
@@ -388,6 +428,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     accentColor = firstTrack?.accentColor ?: TrackEntity.DEFAULT_ACCENT_COLOR,
                                     updatedAtMs = System.currentTimeMillis(),
                                 )
+                                val recentListState = detailListStates.getOrPut("recent") { LazyListState() }
                                 PlaylistDetailScreen(
                                     playlist = recentlyPlayedSummary,
                                     tracks = recentlyPlayedTracks,
@@ -405,6 +446,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
+                                    listState = recentListState,
                                 )
                             }
 
@@ -446,6 +488,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     onFocusPalette = viewModel::updateAmbientColors,
                                     onOpenSmbSetup = { selectedDestination = TopDestination.SMB_SERVER },
                                     onSyncNow = viewModel::triggerLibrarySync,
+                                    listState = homeListState,
                                 )
 
                                 TopDestination.SEARCH -> SearchScreen(
@@ -463,18 +506,31 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
+                                    listState = searchListState,
                                 )
 
                                 TopDestination.ALBUMS -> AlbumsScreen(
                                     albums = allAlbums,
-                                    onAlbumClick = { pushDetail(DetailRoute.Album(it)) },
+                                    onAlbumClick = { album ->
+                                        restoreFocusAlbumKey = album.albumKey
+                                        pushDetail(DetailRoute.Album(album))
+                                    },
                                     onFocusPalette = viewModel::updateAmbientColors,
+                                    gridState = albumsGridState,
+                                    restoreFocusAlbumKey = restoreFocusAlbumKey,
+                                    onFocusRestored = { restoreFocusAlbumKey = null },
                                 )
 
                                 TopDestination.ARTISTS -> ArtistsScreen(
                                     artists = allArtists,
-                                    onArtistClick = { pushDetail(DetailRoute.Artist(it)) },
+                                    onArtistClick = { artist ->
+                                        restoreFocusArtistName = artist.name
+                                        pushDetail(DetailRoute.Artist(artist))
+                                    },
                                     onFocusPalette = viewModel::updateAmbientColors,
+                                    gridState = artistsGridState,
+                                    restoreFocusArtistName = restoreFocusArtistName,
+                                    onFocusRestored = { restoreFocusArtistName = null },
                                 )
 
                                 TopDestination.SONGS -> SongsScreen(
@@ -483,6 +539,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     currentPlayingTrackId = playbackState.currentTrack?.id,
                                     onSearchQueryChange = viewModel::setSearchQuery,
                                     onPlayTrack = { list, idx ->
+                                        restoreFocusTrackId = list.getOrNull(idx)?.id
                                         viewModel.playTracks(list, idx)
                                         isNowPlayingOpen = true
                                     },
@@ -493,14 +550,23 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                                     onAddTrackToQueue = viewModel::addTrackToQueue,
                                     onAddTrackToPlaylist = { trackForPlaylistDialog = it },
                                     onFocusPalette = viewModel::updateAmbientColors,
+                                    listState = songsListState,
+                                    restoreFocusTrackId = restoreFocusTrackId,
+                                    onFocusRestored = { restoreFocusTrackId = null },
                                 )
 
                                 TopDestination.PLAYLISTS -> PlaylistsScreen(
                                     playlists = playlists,
-                                    onPlaylistClick = { pushDetail(DetailRoute.Playlist(it)) },
+                                    onPlaylistClick = { playlist ->
+                                        restoreFocusPlaylistId = playlist.id
+                                        pushDetail(DetailRoute.Playlist(playlist))
+                                    },
                                     onCreatePlaylist = { name -> viewModel.createPlaylist(name) },
                                     onDeletePlaylist = viewModel::deletePlaylist,
                                     onFocusPalette = viewModel::updateAmbientColors,
+                                    gridState = playlistsGridState,
+                                    restoreFocusPlaylistId = restoreFocusPlaylistId,
+                                    onFocusRestored = { restoreFocusPlaylistId = null },
                                 )
 
                                 TopDestination.SMB_SERVER -> SmbSetupScreen(

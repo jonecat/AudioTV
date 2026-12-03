@@ -15,12 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -102,6 +106,7 @@ fun HomeScreen(
     onFocusPalette: (Int, Int) -> Unit,
     onOpenSmbSetup: () -> Unit,
     onSyncNow: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     if (!isShareConfigured || (featuredAlbums.isEmpty() && featuredArtists.isEmpty() && recentlyPlayedTracks.isEmpty())) {
         EmptyLibraryState(
@@ -114,6 +119,7 @@ fun HomeScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 36.dp, end = 36.dp, top = 20.dp, bottom = 72.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -339,6 +345,7 @@ fun SearchScreen(
     onAddTrackToQueue: (TrackEntity) -> Unit,
     onAddTrackToPlaylist: (TrackEntity) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     Column(
         modifier = Modifier
@@ -409,6 +416,7 @@ fun SearchScreen(
 
             else -> {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 56.dp),
                     verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -514,7 +522,26 @@ fun AlbumsScreen(
     albums: List<AlbumSummary>,
     onAlbumClick: (AlbumSummary) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
+    gridState: LazyGridState = rememberLazyGridState(),
+    restoreFocusAlbumKey: String? = null,
+    onFocusRestored: () -> Unit = {},
 ) {
+    val restoreFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(restoreFocusAlbumKey, albums.size) {
+        if (restoreFocusAlbumKey != null) {
+            val targetIdx = albums.indexOfFirst { it.albumKey == restoreFocusAlbumKey }
+            if (targetIdx >= 0) {
+                withFrameNanos { }
+                val viewportH = gridState.layoutInfo.viewportSize.height
+                val centerOffset = if (viewportH > 0) -(viewportH / 4) else 0
+                gridState.scrollToItem(index = targetIdx, scrollOffset = centerOffset)
+                withFrameNanos { }
+                runCatching { restoreFocusRequester.requestFocus() }
+                onFocusRestored()
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -523,6 +550,7 @@ fun AlbumsScreen(
         SectionHeader(title = "Albums", subtitle = "${albums.size} albums in local library")
         Spacer(modifier = Modifier.height(8.dp))
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Adaptive(minSize = 168.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -539,6 +567,11 @@ fun AlbumsScreen(
                     dominantColor = album.dominantColor,
                     onClick = { onAlbumClick(album) },
                     onFocused = { onFocusPalette(album.dominantColor, album.accentColor) },
+                    modifier = if (album.albumKey == restoreFocusAlbumKey) {
+                        Modifier.focusRequester(restoreFocusRequester)
+                    } else {
+                        Modifier
+                    },
                 )
             }
         }
@@ -550,7 +583,26 @@ fun ArtistsScreen(
     artists: List<ArtistSummary>,
     onArtistClick: (ArtistSummary) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
+    gridState: LazyGridState = rememberLazyGridState(),
+    restoreFocusArtistName: String? = null,
+    onFocusRestored: () -> Unit = {},
 ) {
+    val restoreFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(restoreFocusArtistName, artists.size) {
+        if (restoreFocusArtistName != null) {
+            val targetIdx = artists.indexOfFirst { it.name == restoreFocusArtistName }
+            if (targetIdx >= 0) {
+                withFrameNanos { }
+                val viewportH = gridState.layoutInfo.viewportSize.height
+                val centerOffset = if (viewportH > 0) -(viewportH / 4) else 0
+                gridState.scrollToItem(index = targetIdx, scrollOffset = centerOffset)
+                withFrameNanos { }
+                runCatching { restoreFocusRequester.requestFocus() }
+                onFocusRestored()
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -559,6 +611,7 @@ fun ArtistsScreen(
         SectionHeader(title = "Artists", subtitle = "${artists.size} artists")
         Spacer(modifier = Modifier.height(8.dp))
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Adaptive(minSize = 168.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -574,6 +627,11 @@ fun ArtistsScreen(
                     mosaicSeedKey = artist.name.hashCode().toLong(),
                     onClick = { onArtistClick(artist) },
                     onFocused = { onFocusPalette(artist.dominantColor, artist.accentColor) },
+                    modifier = if (artist.name == restoreFocusArtistName) {
+                        Modifier.focusRequester(restoreFocusRequester)
+                    } else {
+                        Modifier
+                    },
                 )
             }
         }
@@ -591,7 +649,26 @@ fun SongsScreen(
     onAddTrackToQueue: (TrackEntity) -> Unit,
     onAddTrackToPlaylist: (TrackEntity) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    restoreFocusTrackId: Long? = null,
+    onFocusRestored: () -> Unit = {},
 ) {
+    val restoreFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(restoreFocusTrackId, tracks.size) {
+        if (restoreFocusTrackId != null) {
+            val targetIdx = tracks.indexOfFirst { it.id == restoreFocusTrackId }
+            if (targetIdx >= 0) {
+                withFrameNanos { }
+                val viewportH = listState.layoutInfo.viewportSize.height
+                val centerOffset = if (viewportH > 0) -(viewportH / 3) else 0
+                listState.scrollToItem(index = targetIdx, scrollOffset = centerOffset)
+                withFrameNanos { }
+                runCatching { restoreFocusRequester.requestFocus() }
+                onFocusRestored()
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -626,6 +703,7 @@ fun SongsScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 48.dp),
         ) {
@@ -638,6 +716,11 @@ fun SongsScreen(
                     onAddToQueue = { onAddTrackToQueue(track) },
                     onAddToPlaylist = { onAddTrackToPlaylist(track) },
                     onFocused = { onFocusPalette(track.dominantColor, track.accentColor) },
+                    focusModifier = if (track.id == restoreFocusTrackId) {
+                        Modifier.focusRequester(restoreFocusRequester)
+                    } else {
+                        Modifier
+                    },
                 )
             }
         }
@@ -651,8 +734,26 @@ fun PlaylistsScreen(
     onCreatePlaylist: (String) -> Unit,
     onDeletePlaylist: (Long) -> Unit,
     onFocusPalette: (Int, Int) -> Unit,
+    gridState: LazyGridState = rememberLazyGridState(),
+    restoreFocusPlaylistId: Long? = null,
+    onFocusRestored: () -> Unit = {},
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
+    val restoreFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(restoreFocusPlaylistId, playlists.size) {
+        if (restoreFocusPlaylistId != null) {
+            val targetIdx = playlists.indexOfFirst { it.id == restoreFocusPlaylistId }
+            if (targetIdx >= 0) {
+                withFrameNanos { }
+                val viewportH = gridState.layoutInfo.viewportSize.height
+                val centerOffset = if (viewportH > 0) -(viewportH / 4) else 0
+                gridState.scrollToItem(index = targetIdx, scrollOffset = centerOffset)
+                withFrameNanos { }
+                runCatching { restoreFocusRequester.requestFocus() }
+                onFocusRestored()
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -697,6 +798,7 @@ fun PlaylistsScreen(
             }
         } else {
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Adaptive(minSize = 180.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -713,6 +815,11 @@ fun PlaylistsScreen(
                             mosaicSeedKey = playlist.id,
                             onClick = { onPlaylistClick(playlist) },
                             onFocused = { onFocusPalette(playlist.dominantColor, playlist.accentColor) },
+                            modifier = if (playlist.id == restoreFocusPlaylistId) {
+                                Modifier.focusRequester(restoreFocusRequester)
+                            } else {
+                                Modifier
+                            },
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         IconButton(onClick = { onDeletePlaylist(playlist.id) }) {
@@ -749,6 +856,7 @@ fun TrackListRow(
     onAddToPlaylist: (() -> Unit)? = null,
     onRemoveAction: (() -> Unit)? = null,
     onFocused: () -> Unit = {},
+    focusModifier: Modifier = Modifier,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -757,7 +865,7 @@ fun TrackListRow(
     ) {
         Surface(
             onClick = onClick,
-            modifier = Modifier
+            modifier = focusModifier
                 .weight(1f)
                 .onFocusChanged { if (it.isFocused) onFocused() },
             shape = ClickableSurfaceDefaults.shape(RectangleShape),
