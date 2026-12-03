@@ -23,7 +23,7 @@ Browse all indexed artists in your library.
 ![AudioTV Artists Grid](docs/screenshots/artists.png)
 
 ### Album Detail & Queue Management
-Dynamic ambient backdrop colors extracted from album artwork, full tracklists with understated `LRC` and file-type badges, one-click **Play Album** / **Add To Queue**, and per-track **Add to Queue** and **Add to Playlist** actions.
+Dynamic ambient backdrop colors extracted from album artwork, full tracklists, one-click **Play Album** / **Add To Queue**, and per-track **Add to Queue** and **Add to Playlist** actions.
 
 ![AudioTV Album Detail](docs/screenshots/album_detail.png)
 
