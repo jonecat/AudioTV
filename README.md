@@ -17,8 +17,8 @@ Browse randomized album and artist picks, local playlists, and recently played t
 
 ![AudioTV Home Screen](docs/screenshots/home.png)
 
-### Artists Grid & Smart Sorting
-Browse all indexed artists with smart `"The "`-ignoring alphabetical sorting.
+### Artists Grid
+Browse all indexed artists in your library.
 
 ![AudioTV Artists Grid](docs/screenshots/artists.png)
 
