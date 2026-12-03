@@ -188,7 +188,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                 Icon(
                     imageVector = Icons.Rounded.GraphicEq,
                     contentDescription = null,
-                    tint = AudioTvColors.Primary,
+                    tint = AudioTvColors.TextSecondary,
                     modifier = Modifier.size(56.dp),
                 )
                 Text(
@@ -197,7 +197,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                     color = AudioTvColors.TextPrimary,
                 )
                 LinearProgressIndicator(
-                    color = AudioTvColors.Primary,
+                    color = AudioTvColors.TextSecondary,
                     trackColor = AudioTvColors.SurfaceElevated,
                     modifier = Modifier
                         .width(320.dp)
@@ -589,7 +589,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                         shape = ClickableSurfaceDefaults.shape(RectangleShape),
                         colors = ClickableSurfaceDefaults.colors(
                             containerColor = if (isSelected) AudioTvColors.SurfaceElevated else Color.Transparent,
-                            contentColor = if (isSelected) AudioTvColors.Primary else AudioTvColors.TextPrimary,
+                            contentColor = if (isSelected) AudioTvColors.TextPrimary else AudioTvColors.TextMuted,
                             focusedContainerColor = AudioTvColors.TextPrimary,
                             focusedContentColor = AudioTvColors.Background,
                         ),
@@ -711,7 +711,7 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
                 Box(
                     modifier = Modifier
                         .background(AudioTvColors.SurfaceElevated)
-                        .border(1.5.dp, AudioTvColors.Primary, RectangleShape)
+                        .border(1.5.dp, AudioTvColors.GlassBorder, RectangleShape)
                         .padding(horizontal = 24.dp, vertical = 12.dp)
                 ) {
                     Text(

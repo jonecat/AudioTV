@@ -815,18 +815,18 @@ fun TrackListRow(
                 if (track.lrcSmbPath != null) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(AudioTvColors.Primary.copy(alpha = 0.20f))
+                            .clip(RectangleShape)
+                            .background(AudioTvColors.SurfaceElevated.copy(alpha = 0.90f))
                             .padding(horizontal = 7.dp, vertical = 3.dp)
                     ) {
-                        Text("LRC", style = MaterialTheme.typography.labelMedium, color = AudioTvColors.Primary)
+                        Text("LRC", style = MaterialTheme.typography.labelMedium, color = AudioTvColors.TextSecondary)
                     }
                 }
                 if (track.format.isNotBlank()) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(AudioTvColors.GlassBorder)
+                            .clip(RectangleShape)
+                            .background(AudioTvColors.SurfaceElevated.copy(alpha = 0.90f))
                             .padding(horizontal = 7.dp, vertical = 3.dp)
                     ) {
                         Text(track.format, style = MaterialTheme.typography.labelMedium, color = AudioTvColors.TextSecondary)
@@ -1085,12 +1085,12 @@ fun SyncStatusBanner(syncState: SyncState) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RectangleShape)
-            .background(AudioTvColors.Primary.copy(alpha = 0.16f))
+            .background(AudioTvColors.SurfaceElevated.copy(alpha = 0.90f))
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = AudioTvColors.Primary)
+        Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = AudioTvColors.TextSecondary)
         Text(
             text = "Syncing SMB library • ${syncState.scannedFiles} scanned, ${syncState.indexedTracks} indexed (${syncState.currentFolder})",
             style = MaterialTheme.typography.bodyMedium,

@@ -257,10 +257,10 @@ fun NowPlayingScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RectangleShape)
-                                .background(AudioTvColors.Primary)
+                                .background(AudioTvColors.SurfaceElevated.copy(alpha = 0.90f))
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("LRC", style = MaterialTheme.typography.labelLarge, color = AudioTvColors.OnPrimary)
+                            Text("LRC", style = MaterialTheme.typography.labelLarge, color = AudioTvColors.TextSecondary)
                         }
                     }
                     if (qualityText.isNotBlank()) {
@@ -446,7 +446,7 @@ fun NowPlayingScreen(
                             val corner = CornerRadius(barHeight / 2f, barHeight / 2f)
 
                             drawRoundRect(
-                                color = Color(0xFF232B3E),
+                                color = AudioTvColors.DisabledContainer,
                                 topLeft = Offset(0f, topY),
                                 size = Size(size.width, barHeight),
                                 cornerRadius = corner,

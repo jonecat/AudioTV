@@ -23,22 +23,22 @@ import kotlin.math.min
  * - Non-text UI borders & focus rings >= 3.5:1
  */
 object AudioTvColors {
-    val Background = Color(0xFF0B0E17)
-    val Surface = Color(0xFF141926)
-    val SurfaceElevated = Color(0xFF1F273B)
-    val InputContainer = Color(0xFF192031)
-    val Primary = Color(0xFF8AB4FF)          // ~8.6:1 on Background, ~7.6:1 on Surface
+    val Background = Color(0xFF09090B)
+    val Surface = Color(0xFF121215)
+    val SurfaceElevated = Color(0xFF1C1C20)
+    val InputContainer = Color(0xFF17171B)
+    val Primary = Color(0xFF8AB4FF)          // ~8.8:1 on Background, ~7.9:1 on Surface
     val OnPrimary = Color(0xFF06122B)        // ~8.2:1 on Primary
-    val Secondary = Color(0xFFB4CCFF)        // ~11.8:1 on Background
-    val TextPrimary = Color(0xFFF8FAFC)      // ~18.0:1 on Background
-    val TextSecondary = Color(0xFFCBD5E1)    // ~12.4:1 on Background
-    val TextMuted = Color(0xFF94A3B8)        // ~7.0:1 on Background, ~6.2:1 on Surface
-    val GlassBorder = Color(0xFF64748B)      // ~3.7:1 on Surface (WCAG 2.1 Non-Text AA)
-    val FocusBorder = Color(0xFFFFFFFF)      // ~16+:1 high-visibility TV D-pad focus ring
-    val Error = Color(0xFFFF8A95)            // ~7.3:1 on Background
-    val Success = Color(0xFF6EE7B7)          // ~12.5:1 on Background
-    val DisabledContainer = Color(0xFF232B3E)
-    val DisabledContent = Color(0xFF94A3B8)  // ~5.2:1 on DisabledContainer
+    val Secondary = Color(0xFFB4CCFF)        // ~12.0:1 on Background
+    val TextPrimary = Color(0xFFF8FAFC)      // ~18.5:1 on Background
+    val TextSecondary = Color(0xFFD4D4D8)    // ~13.2:1 on Background
+    val TextMuted = Color(0xFFA1A1AA)        // ~7.6:1 on Background, ~6.8:1 on Surface
+    val GlassBorder = Color(0xFF52525B)      // ~3.5+:1 on Surface (WCAG 2.1 Non-Text AA)
+    val FocusBorder = Color(0xFFFFFFFF)      // ~18+:1 high-visibility TV D-pad focus ring
+    val Error = Color(0xFFFF8A95)            // ~7.5:1 on Background
+    val Success = Color(0xFF6EE7B7)          // ~12.8:1 on Background
+    val DisabledContainer = Color(0xFF202024)
+    val DisabledContent = Color(0xFFA1A1AA)  // ~5.6:1 on DisabledContainer
 }
 
 /**

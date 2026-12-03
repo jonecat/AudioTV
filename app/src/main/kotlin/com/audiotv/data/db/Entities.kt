@@ -54,7 +54,7 @@ data class TrackEntity(
         )
 
     companion object {
-        const val DEFAULT_DOMINANT_COLOR: Int = 0xFF1A2238.toInt()
+        const val DEFAULT_DOMINANT_COLOR: Int = 0xFF1C1C20.toInt()
         const val DEFAULT_ACCENT_COLOR: Int = 0xFF6C8CFF.toInt()
 
         fun buildAlbumKey(albumArtist: String, album: String): String =

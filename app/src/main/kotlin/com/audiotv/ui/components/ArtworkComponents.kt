@@ -472,14 +472,14 @@ fun MiniPlayerBar(
                 if (track.lrcSmbPath != null) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(AudioTvColors.Primary.copy(alpha = 0.22f))
+                            .clip(RectangleShape)
+                            .background(AudioTvColors.SurfaceElevated.copy(alpha = 0.90f))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "LRC",
                             style = MaterialTheme.typography.labelMedium,
-                            color = AudioTvColors.Primary,
+                            color = AudioTvColors.TextSecondary,
                         )
                     }
                 }
@@ -500,7 +500,7 @@ fun MiniPlayerBar(
                     .fillMaxWidth()
                     .height(4.dp)
             ) {
-                drawRect(color = Color(0xFF232B3E), size = size)
+                drawRect(color = AudioTvColors.DisabledContainer, size = size)
                 val filledWidth = (size.width * smoothProgress).coerceIn(0f, size.width)
                 if (filledWidth > 0f) {
                     drawRect(color = AudioTvColors.TextPrimary, size = Size(filledWidth, size.height))

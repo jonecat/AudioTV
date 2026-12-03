@@ -13,27 +13,37 @@
 ## Screenshots
 
 ### Home & Library Discovery
-Browse randomized album and artist picks, local playlists, and recently played tracks with sharp square album artwork, automatic 2×2 artist/playlist mosaics, and a live mini-player bar.
+Browse randomized album and artist picks, local playlists, and recently played tracks with sharp square album artwork, automatic 2×2 artist/playlist mosaics, and a live mini-player bar on a neutral dark charcoal theme accented dynamically by the active album.
 
 ![AudioTV Home Screen](docs/screenshots/home.png)
 
-### Album Detail
-Dynamic ambient backdrop colors extracted from album artwork, full tracklists with format badges, duration, one-click Play/Shuffle, and Add-to-Playlist actions.
+### Artists Grid & Smart Sorting
+Browse all indexed artists with automatic 2×2 multi-album artwork mosaics and smart `"The "`-ignoring alphabetical sorting.
+
+![AudioTV Artists Grid](docs/screenshots/artists.png)
+
+### Album Detail & Queue Management
+Dynamic ambient backdrop colors extracted from album artwork, full tracklists with understated `LRC` and file-type badges, one-click **Play Album** / **Add To Queue**, and per-track **Add to Queue** and **Add to Playlist** actions.
 
 ![AudioTV Album Detail](docs/screenshots/album_detail.png)
 
 ### Songs Library & Instant Filter
-Browse all indexed tracks with format badges (`FLAC`, `MP3`, `M4A`, `DSD`, etc.), instant filtering, and quick playlist additions.
+Browse all indexed tracks with `LRC` and format badges (`FLAC`, `MP3`, `M4A`, `DSD`, etc.), instant filtering, and quick **Add to Queue** / **Add to Playlist** buttons.
 
 ![AudioTV Songs Library](docs/screenshots/songs.png)
 
-### Now Playing
-Full-screen playback view with album artwork, live audio quality badge (format, bit depth, sample rate, and bitrate), interactive Up Next queue, and D-pad-friendly transport controls.
+### Now Playing & Auto-Scrolling Up Next Queue
+Full-screen playback view with album artwork, live audio quality & `LRC` badges, an auto-scrolling **Up Next** queue with an animated 3-bar equalizer indicator on the active track, and D-pad-friendly transport controls.
 
 ![AudioTV Now Playing](docs/screenshots/now_playing.png)
 
+### Synced `.lrc` Lyrics
+Full-screen synchronized lyrics automatically paired from sibling `.lrc` files on your SMB share, keeping the active line vertically centered as the track plays.
+
+![AudioTV Synced Lyrics](docs/screenshots/lyrics.png)
+
 ### Real-Time 48-Band FFT Spectrum Analyzer
-Hardware-latency-synchronized 48-band logarithmic RMS spectrum analyzer (`32 Hz` – `16 kHz`) with smooth analog ballistics and responsive peak-hold caps.
+Hardware-latency-synchronized 48-band logarithmic RMS spectrum analyzer (`32 Hz` – `16 kHz`) colored from the current album's palette with smooth analog ballistics and responsive peak-hold caps.
 
 ![AudioTV 48-Band Spectrum Analyzer](docs/screenshots/spectrum.png)
 
