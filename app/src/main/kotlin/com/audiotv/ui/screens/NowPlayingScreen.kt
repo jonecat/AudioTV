@@ -4,8 +4,13 @@ import android.app.Activity
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -858,84 +863,118 @@ private fun UpNextQueuePane(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ClickableSurfaceDefaults.shape(RectangleShape),
                     colors = ClickableSurfaceDefaults.colors(
-                        containerColor = if (isCurrent) accentColor.copy(alpha = 0.28f) else AudioTvColors.Surface.copy(alpha = 0.55f),
-                        focusedContainerColor = if (isCurrent) accentColor.copy(alpha = 0.38f) else AudioTvColors.SurfaceElevated,
+                        containerColor = AudioTvColors.Surface.copy(alpha = 0.55f),
+                        focusedContainerColor = AudioTvColors.SurfaceElevated,
                     ),
                     border = ClickableSurfaceDefaults.border(
-                        border = if (isCurrent) {
-                            Border(BorderStroke(1.5.dp, accentColor.copy(alpha = 0.85f)), shape = RectangleShape)
-                        } else {
-                            Border.None
-                        },
                         focusedBorder = Border(BorderStroke(2.dp, AudioTvColors.FocusBorder), shape = RectangleShape),
                     ),
                     scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (isCurrent) {
-                            Box(
-                                modifier = Modifier
-                                    .width(4.dp)
-                                    .height(58.dp)
-                                    .background(accentColor)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(
-                                    start = if (isCurrent) 10.dp else 12.dp,
-                                    end = 12.dp,
-                                    top = 8.dp,
-                                    bottom = 8.dp,
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            AlbumArtworkImage(
-                                artworkPath = item.artworkPath,
-                                contentDescription = item.album,
-                                cornerRadius = 0.dp,
-                                fallbackColor = Color(item.dominantColor),
-                                modifier = Modifier.size(42.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isCurrent) AudioTvColors.TextPrimary else AudioTvColors.TextPrimary.copy(alpha = 0.90f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = item.artist,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (isCurrent) accentColor else AudioTvColors.TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (isCurrent) {
-                                Icon(
-                                    imageVector = if (isPlaying) Icons.Rounded.Equalizer else Icons.Rounded.Pause,
-                                    contentDescription = if (isPlaying) "Playing" else "Paused",
-                                    tint = accentColor,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+                        AlbumArtworkImage(
+                            artworkPath = item.artworkPath,
+                            contentDescription = item.album,
+                            cornerRadius = 0.dp,
+                            fallbackColor = Color(item.dominantColor),
+                            modifier = Modifier.size(42.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = formatDuration(item.durationMs),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (isCurrent) AudioTvColors.TextPrimary else AudioTvColors.TextSecondary,
+                                text = item.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = AudioTvColors.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = item.artist,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = AudioTvColors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        if (isCurrent) {
+                            if (isPlaying) {
+                                AnimatedPlayingBars(
+                                    color = accentColor,
+                                    modifier = Modifier.size(width = 20.dp, height = 18.dp),
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Pause,
+                                    contentDescription = "Paused",
+                                    tint = accentColor,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = formatDuration(item.durationMs),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AudioTvColors.TextSecondary,
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AnimatedPlayingBars(
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val transition = rememberInfiniteTransition(label = "upNextPlayingBars")
+    val bar1 = transition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 460, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "bar1",
+    )
+    val bar2 = transition.animateFloat(
+        initialValue = 0.90f,
+        targetValue = 0.20f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 350, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "bar2",
+    )
+    val bar3 = transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "bar3",
+    )
+
+    Canvas(modifier = modifier) {
+        val barCount = 3
+        val gap = size.width * 0.16f
+        val barWidth = (size.width - gap * (barCount - 1)) / barCount
+        val fractions = floatArrayOf(bar1.value, bar2.value, bar3.value)
+        for (i in 0 until barCount) {
+            val h = size.height * fractions[i]
+            val x = i * (barWidth + gap)
+            drawRect(
+                color = color,
+                topLeft = Offset(x, size.height - h),
+                size = Size(barWidth, h),
+            )
         }
     }
 }
