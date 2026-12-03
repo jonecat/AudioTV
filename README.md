@@ -13,12 +13,12 @@
 ## Screenshots
 
 ### Home & Library Discovery
-Browse randomized album and artist picks, local playlists, and recently played tracks with sharp square album artwork, automatic 2×2 artist/playlist mosaics, and a live mini-player bar on a neutral dark charcoal theme accented dynamically by the active album.
+Browse randomized album and artist picks, local playlists, and recently played tracks with a live mini-player bar.
 
 ![AudioTV Home Screen](docs/screenshots/home.png)
 
 ### Artists Grid & Smart Sorting
-Browse all indexed artists with automatic 2×2 multi-album artwork mosaics and smart `"The "`-ignoring alphabetical sorting.
+Browse all indexed artists with smart `"The "`-ignoring alphabetical sorting.
 
 ![AudioTV Artists Grid](docs/screenshots/artists.png)
 
@@ -33,7 +33,7 @@ Browse all indexed tracks with `LRC` and format badges (`FLAC`, `MP3`, `M4A`, `D
 ![AudioTV Songs Library](docs/screenshots/songs.png)
 
 ### Now Playing & Auto-Scrolling Up Next Queue
-Full-screen playback view with album artwork, live audio quality & `LRC` badges, an auto-scrolling **Up Next** queue with an animated 3-bar equalizer indicator on the active track, and D-pad-friendly transport controls.
+Full-screen playback view with album artwork, an auto-scrolling **Up Next** queue, and D-pad-friendly transport controls.
 
 ![AudioTV Now Playing](docs/screenshots/now_playing.png)
 
