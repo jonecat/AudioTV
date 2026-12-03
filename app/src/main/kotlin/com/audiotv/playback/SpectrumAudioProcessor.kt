@@ -31,7 +31,7 @@ data class TimestampedSpectrumFrame(
  */
 object SpectrumAnalyzerStore {
     const val BAND_COUNT = 48
-    private const val MAX_BUFFER_FRAMES = 160 // ~1.8s of lookahead at ~86 Hz FFT rate
+    private const val MAX_BUFFER_FRAMES = 400 // ~4.6s of lookahead at ~86 Hz FFT rate
 
     private val lock = Any()
     private val frames = ArrayDeque<TimestampedSpectrumFrame>(MAX_BUFFER_FRAMES)
@@ -137,6 +137,7 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
     private var sampleRateHz = 44100
     private var channelCount = 2
     private var pcmEncoding = C.ENCODING_PCM_16BIT
+    private var hopSamples = 512
 
     private val ringBuffer = FloatArray(FFT_SIZE)
     private var ringWritePos = 0
@@ -156,6 +157,9 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
         sampleRateHz = inputAudioFormat.sampleRate.takeIf { it > 0 } ?: 44100
         channelCount = inputAudioFormat.channelCount.takeIf { it > 0 } ?: 2
         pcmEncoding = inputAudioFormat.encoding
+        // Keep FFT frame rate steady at ~86 Hz across 44.1 / 48 / 88.2 / 96 / 192 kHz hi-res audio
+        hopSamples = (sampleRateHz / 86).coerceAtLeast(512)
+        android.util.Log.i("AudioTV-Spectrum", "Configured: rate=$sampleRateHz ch=$channelCount enc=$pcmEncoding hop=$hopSamples")
         return inputAudioFormat
     }
 
@@ -262,9 +266,9 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
         processedSamplesSinceFlush++
         samplesSinceLastFft++
 
-        if (samplesSinceLastFft >= FFT_HOP) {
+        if (samplesSinceLastFft >= hopSamples) {
             samplesSinceLastFft = 0
-            // Center of the 1024-sample Hann window is FFT_SIZE / 2 samples behind the newest sample
+            // Center of the Hann window is FFT_SIZE / 2 samples behind the newest sample
             val centerSample = (processedSamplesSinceFlush - FFT_SIZE / 2).coerceAtLeast(0L)
             val streamPosMs = SpectrumAnalyzerStore.getStreamAnchorMs() + (centerSample * 1000L) / sampleRateHz
             computeSpectrum(streamPosMs)
@@ -291,8 +295,8 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
             magnitudes[i] = sqrt(re * re + im * im) * invN
         }
 
-        val minFreq = 30.0
-        val maxFreq = minOf(18000.0, sampleRateHz * 0.48)
+        val minFreq = 20.0
+        val maxFreq = minOf(20000.0, sampleRateHz * 0.49)
         val logRatio = ln(maxFreq / minFreq)
         val binHz = sampleRateHz.toDouble() / FFT_SIZE.toDouble()
         val bands = SpectrumAnalyzerStore.BAND_COUNT
@@ -391,7 +395,6 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
     }
 
     companion object {
-        private const val FFT_SIZE = 1024
-        private const val FFT_HOP = 512
+        private const val FFT_SIZE = 2048
     }
 }

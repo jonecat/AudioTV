@@ -105,6 +105,8 @@ class AudioPlaybackService : MediaSessionService() {
             ): AudioSink {
                 return DefaultAudioSink.Builder(context)
                     .setAudioProcessors(arrayOf(spectrumAudioProcessor))
+                    // Keep Media3's custom AudioProcessor chain active for all PCM bit depths
+                    // (Media3's built-in float output path bypasses custom AudioProcessors).
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .build()

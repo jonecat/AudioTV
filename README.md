@@ -43,7 +43,7 @@ Full-screen synchronized lyrics automatically paired from sibling `.lrc` files o
 ![AudioTV Synced Lyrics](docs/screenshots/lyrics.png)
 
 ### Real-Time 48-Band FFT Spectrum Analyzer
-Hardware-latency-synchronized 48-band logarithmic RMS spectrum analyzer (`32 Hz` – `16 kHz`) colored from the current album's palette with smooth analog ballistics and responsive peak-hold caps.
+Hardware-latency-synchronized 48-band logarithmic RMS spectrum analyzer (`20 Hz` – `20 kHz`) colored from the current album's palette with smooth analog ballistics and responsive peak-hold caps.
 
 ![AudioTV 48-Band Spectrum Analyzer](docs/screenshots/spectrum.png)
 
@@ -68,7 +68,7 @@ Hardware-latency-synchronized 48-band logarithmic RMS spectrum analyzer (`32 Hz`
 - **Smart Sorting:** Ignores leading `"The "` when sorting Artists and Albums (e.g., *The Beatles* sorts under **B**), and sorts Artist discographies chronologically from oldest to newest.
 - **Local Playlists & History:** Create, rename, delete, and manage playlists locally on the TV, plus a persistent 100-track **Recently Played** history.
 - **Synced `.lrc` Lyrics:** Automatically pairs sibling `.lrc` files from your SMB share and keeps the active lyric line vertically centered on screen as the song plays.
-- **48-Band Spectrum Analyzer:** Real-time 1024-point Hann-windowed FFT audio processor synchronized to ExoPlayer's playback clock.
+- **48-Band Spectrum Analyzer:** Real-time 2048-point Hann-windowed FFT (`20 Hz – 20 kHz`, sample-rate-adaptive hop for 44.1 kHz through 192 kHz audio) synchronized to ExoPlayer's playback clock.
 - **TV-First Design:** Built with Jetpack Compose for TV (`tv-material`), WCAG 2.1 AA/AAA dark theme contrast, GPU-animated collapsible side rail, click-to-edit TV text inputs, and optional **Keep Screen On** mode.
 
 ---

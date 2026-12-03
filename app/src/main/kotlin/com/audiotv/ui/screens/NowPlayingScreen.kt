@@ -174,8 +174,8 @@ fun NowPlayingScreen(
             focusedContentColor = AudioTvColors.Background,
         )
         val activeToggleButtonColors = IconButtonDefaults.colors(
-            containerColor = AudioTvColors.Primary,
-            contentColor = AudioTvColors.OnPrimary,
+            containerColor = AudioTvColors.GlassBorder,
+            contentColor = AudioTvColors.TextPrimary,
             focusedContainerColor = AudioTvColors.TextPrimary,
             focusedContentColor = AudioTvColors.Background,
         )
@@ -649,7 +649,7 @@ private fun SpectrumAnalyzerPane(
     }
 
     val freqLabels = remember {
-        listOf("32Hz", "63Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "16kHz")
+        listOf("20Hz", "45Hz", "100Hz", "200Hz", "450Hz", "1kHz", "2kHz", "4.5kHz", "10kHz", "20kHz")
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
