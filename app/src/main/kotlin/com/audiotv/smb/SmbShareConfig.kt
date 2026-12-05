@@ -1,9 +1,6 @@
 package com.audiotv.smb
 
 import android.net.Uri
-import java.net.URLDecoder
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 
 data class SmbShareConfig(
     val host: String = "",
@@ -33,15 +30,19 @@ data class SmbShareConfig(
         const val INTERNAL_SCHEME = "audiotv-smb"
 
         fun toMediaUri(relativePath: String): Uri {
-            val encoded = URLEncoder.encode(relativePath, StandardCharsets.UTF_8.name())
-            return Uri.parse("$INTERNAL_SCHEME://track?path=$encoded")
+            // Use Uri.Builder.appendQueryParameter so special characters (+, &, %, #, =, spaces)
+            // are RFC 3986 percent-encoded once and decoded once by getQueryParameter().
+            return Uri.Builder()
+                .scheme(INTERNAL_SCHEME)
+                .authority("track")
+                .appendQueryParameter("path", relativePath)
+                .build()
         }
 
         fun relativePathFromUri(uri: Uri): String {
-            val raw = uri.getQueryParameter("path")
+            return uri.getQueryParameter("path")
                 ?: uri.path?.removePrefix("/")
                 ?: ""
-            return URLDecoder.decode(raw, StandardCharsets.UTF_8.name())
         }
     }
 }

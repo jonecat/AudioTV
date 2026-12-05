@@ -65,10 +65,10 @@ class AudioPlaybackService : MediaSessionService() {
                 if (ext == "dsf" || ext == "dff") {
                     return arrayOf(DsdExtractor())
                 }
-                // Pass a file-style URI with the real filename extension so DefaultExtractorsFactory
+                // Pass a clean synthetic URI carrying just the file extension so DefaultExtractorsFactory
                 // puts the exact matching extractor (FLAC/MP3/MP4/WAV/OGG) at index 0 with zero extra sniffs.
-                val hintedUri = if (relPath.isNotBlank()) {
-                    Uri.Builder().scheme("file").path("/$relPath").build()
+                val hintedUri = if (ext.isNotBlank()) {
+                    Uri.parse("file:///track.$ext")
                 } else {
                     uri
                 }

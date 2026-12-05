@@ -15,6 +15,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +39,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Pause
@@ -123,9 +127,17 @@ fun NowPlayingScreen(
     onAddCurrentToPlaylist: (TrackEntity) -> Unit,
 ) {
     val context = LocalContext.current
-    DisposableEffect(keepScreenOn) {
+    val track = playbackState.currentTrack
+    var mode by remember { mutableStateOf(NowPlayingMode.STANDARD) }
+    var isSleepMode by remember { mutableStateOf(false) }
+    val playPauseFocusRequester = remember { FocusRequester() }
+    val sleepFocusRequester = remember { FocusRequester() }
+
+    // Keep screen on during Now Playing (when enabled) and during Sleep Mode blackout so
+    // Google TV's bright ambient screensaver doesn't light up a dark bedroom.
+    DisposableEffect(keepScreenOn, isSleepMode) {
         val window = (context as? Activity)?.window
-        if (keepScreenOn) {
+        if (keepScreenOn || isSleepMode) {
             window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         onDispose {
@@ -133,18 +145,28 @@ fun NowPlayingScreen(
         }
     }
 
-    val track = playbackState.currentTrack
-    var mode by remember { mutableStateOf(NowPlayingMode.STANDARD) }
-    val playPauseFocusRequester = remember { FocusRequester() }
-
-    // Pressing Back in full-screen Lyrics or Spectrum returns to Standard Now Playing first
-    BackHandler(enabled = mode != NowPlayingMode.STANDARD) {
-        mode = NowPlayingMode.STANDARD
+    // Pressing Back exits Sleep Mode first, then full-screen Lyrics/Spectrum -> Standard Now Playing
+    BackHandler(enabled = isSleepMode || mode != NowPlayingMode.STANDARD) {
+        if (isSleepMode) {
+            isSleepMode = false
+        } else {
+            mode = NowPlayingMode.STANDARD
+        }
     }
 
     // Focus Play/Pause only once when entering Now Playing so clicking Next/Prev keeps focus on that button
     LaunchedEffect(track != null) {
         if (track != null) {
+            runCatching { playPauseFocusRequester.requestFocus() }
+        }
+    }
+
+    // Move focus to the blackout overlay when Sleep Mode activates, and back to Play/Pause on wake
+    LaunchedEffect(isSleepMode) {
+        withFrameNanos { }
+        if (isSleepMode) {
+            runCatching { sleepFocusRequester.requestFocus() }
+        } else if (track != null) {
             runCatching { playPauseFocusRequester.requestFocus() }
         }
     }
@@ -472,8 +494,22 @@ fun NowPlayingScreen(
                     }
                 }
 
-                // Transport buttons centered + Lyrics & Spectrum Analyzer toggles aligned bottom-right
+                // Sleep Mode (left) + Transport buttons (centered) + Lyrics & Spectrum toggles (right)
                 Box(modifier = Modifier.fillMaxWidth()) {
+                    IconButton(
+                        onClick = { isSleepMode = true },
+                        colors = transportButtonColors,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .size(46.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bedtime,
+                            contentDescription = "Sleep mode (black out screen)",
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+
                     Row(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalArrangement = Arrangement.Center,
@@ -593,6 +629,35 @@ fun NowPlayingScreen(
                     }
                 }
             }
+        }
+
+        // Pure #000000 blackout overlay for Sleep Mode — keeps music playing with zero screen light.
+        // Volume keys pass through silently; any other remote button wakes the UI cleanly.
+        if (isSleepMode) {
+            val sleepInteractionSource = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .focusRequester(sleepFocusRequester)
+                    .focusable()
+                    .clickable(
+                        interactionSource = sleepInteractionSource,
+                        indication = null,
+                        onClick = { isSleepMode = false },
+                    )
+                    .onKeyEvent { keyEvent ->
+                        when (keyEvent.key) {
+                            Key.VolumeUp, Key.VolumeDown, Key.VolumeMute -> false
+                            else -> {
+                                if (keyEvent.type == KeyEventType.KeyDown) {
+                                    isSleepMode = false
+                                }
+                                true
+                            }
+                        }
+                    }
+            )
         }
     }
 }
