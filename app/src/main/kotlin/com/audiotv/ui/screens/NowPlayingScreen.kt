@@ -133,12 +133,16 @@ fun NowPlayingScreen(
     val playPauseFocusRequester = remember { FocusRequester() }
     val sleepFocusRequester = remember { FocusRequester() }
 
-    // Keep screen on during Now Playing (when enabled) and during Sleep Mode blackout so
-    // Google TV's bright ambient screensaver doesn't light up a dark bedroom.
-    DisposableEffect(keepScreenOn, isSleepMode) {
+    // Keep screen on ONLY while audio is actively playing (and either keepScreenOn or Sleep Mode
+    // blackout is enabled). When paused, stopped, or ended, clear FLAG_KEEP_SCREEN_ON immediately
+    // so the TV can enter its normal screensaver / sleep mode.
+    DisposableEffect(playbackState.isPlaying, keepScreenOn, isSleepMode) {
         val window = (context as? Activity)?.window
-        if (keepScreenOn || isSleepMode) {
+        val shouldStayAwake = playbackState.isPlaying && (keepScreenOn || isSleepMode)
+        if (shouldStayAwake) {
             window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         onDispose {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

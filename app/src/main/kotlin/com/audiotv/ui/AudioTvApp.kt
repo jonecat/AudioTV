@@ -272,6 +272,20 @@ fun AudioTvApp(viewModel: AudioTvViewModel) {
             onAddCurrentToPlaylist = { trackForPlaylistDialog = it },
         )
     } else {
+        // Keep the TV awake while audio is actively playing (even when browsing library screens),
+        // and allow normal TV sleep whenever playback is paused, stopped, or idle.
+        androidx.compose.runtime.DisposableEffect(playbackState.isPlaying, keepScreenOn) {
+            val window = (context as? Activity)?.window
+            if (playbackState.isPlaying && keepScreenOn) {
+                window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            onDispose {
+                window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+
         var isRailExpanded by remember { mutableStateOf(false) }
         val contentFocusRequester = remember { FocusRequester() }
 

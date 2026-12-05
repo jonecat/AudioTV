@@ -481,8 +481,8 @@ fun SmbSetupScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column {
-                        Text("Keep Screen On in Now Playing", style = MaterialTheme.typography.titleMedium, color = AudioTvColors.TextPrimary)
-                        Text("Prevents Google TV ambient screensaver while viewing synced LRC lyrics.", style = MaterialTheme.typography.bodyMedium, color = AudioTvColors.TextSecondary)
+                        Text("Keep Screen On While Playing", style = MaterialTheme.typography.titleMedium, color = AudioTvColors.TextPrimary)
+                        Text("Keeps the TV awake while audio is playing; allows normal TV sleep when paused or stopped.", style = MaterialTheme.typography.bodyMedium, color = AudioTvColors.TextSecondary)
                     }
                     Switch(checked = keepScreenOn, onCheckedChange = onKeepScreenOnChange)
                 }
