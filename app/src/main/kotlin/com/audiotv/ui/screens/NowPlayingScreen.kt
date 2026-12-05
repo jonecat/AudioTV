@@ -127,24 +127,29 @@ fun NowPlayingScreen(
     onAddCurrentToPlaylist: (TrackEntity) -> Unit,
 ) {
     val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
     val track = playbackState.currentTrack
     var mode by remember { mutableStateOf(NowPlayingMode.STANDARD) }
     var isSleepMode by remember { mutableStateOf(false) }
     val playPauseFocusRequester = remember { FocusRequester() }
     val sleepFocusRequester = remember { FocusRequester() }
 
-    // Keep screen on ONLY while audio is actively playing (and either keepScreenOn or Sleep Mode
-    // blackout is enabled). When paused, stopped, or ended, clear FLAG_KEEP_SCREEN_ON immediately
-    // so the TV can enter its normal screensaver / sleep mode.
+    // Keep screen on when:
+    // - Sleep Mode blackout is active (stays pure #000000 black even after music finishes so
+    //   Google TV's bright Ambient Mode screensaver never turns on in a dark room), OR
+    // - Audio is actively playing and keepScreenOn is enabled.
+    // Outside Sleep Mode, pausing/stopping clears keepScreenOn so the TV sleeps normally.
     DisposableEffect(playbackState.isPlaying, keepScreenOn, isSleepMode) {
         val window = (context as? Activity)?.window
-        val shouldStayAwake = playbackState.isPlaying && (keepScreenOn || isSleepMode)
+        val shouldStayAwake = isSleepMode || (playbackState.isPlaying && keepScreenOn)
+        view.keepScreenOn = shouldStayAwake
         if (shouldStayAwake) {
             window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         onDispose {
+            view.keepScreenOn = false
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
