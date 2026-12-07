@@ -455,44 +455,10 @@ fun MiniPlayerBar(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (track.qualityBadge.isNotBlank()) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(track.accentColor).copy(alpha = 0.22f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = track.qualityBadge,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AudioTvColors.TextPrimary,
-                        )
-                    }
-                }
-                if (track.lrcSmbPath != null) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RectangleShape)
-                            .background(AudioTvColors.SurfaceElevated.copy(alpha = 0.90f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "LRC",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AudioTvColors.TextSecondary,
-                        )
-                    }
-                }
                 Text(
                     text = "${formatDuration(playbackState.positionMs)} / ${formatDuration(playbackState.durationMs)}",
                     style = MaterialTheme.typography.labelMedium,
                     color = AudioTvColors.TextSecondary,
-                )
-                Icon(
-                    imageVector = if (playbackState.isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                    contentDescription = if (playbackState.isPlaying) "Playing" else "Paused",
-                    tint = Color(track.accentColor),
-                    modifier = Modifier.size(24.dp),
                 )
             }
             Canvas(
